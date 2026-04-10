@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>心理测评中心</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', 'Poppins', 'Noto Sans', sans-serif;
+        }
+        body {
+            background: linear-gradient(145deg, #fef7e8 0%, #fff0dc 100%);
+            min-height: 100vh;
+            padding: 2rem 1rem;
+        }
+        .app-container {
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+        /* 主界面卡片 */
+        .cards-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.8rem;
+            justify-content: center;
+            margin-bottom: 2rem;
+        }
+        .scale-card {
+            background: white;
+            border-radius: 2rem;
+            width: 280px;
+            padding: 1.6rem 1.2rem;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.08);
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+            border: 1px solid #ffefcf;
+            text-align: center;
+        }
+        .scale-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 25px 35px rgba(0,0,0,0.12);
+            border-color: #f7cf97;
+        }
+        .card-icon { font-size: 2.8rem; margin-bottom: 0.5rem; }
+        .card-title { font-size: 1.6rem; font-weight: 700; color: #4e6b3e; margin-bottom: 0.5rem; }
+        .card-desc { font-size: 0.85rem; color: #a07d54; margin: 0.5rem 0; }
+        .card-badge {
+            background: #f2e5d4;
+            border-radius: 40px;
+            display: inline-block;
+            padding: 0.2rem 0.8rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #b27226;
+        }
+        .btn-select {
+            background: #e9b15c;
+            border: none;
+            color: white;
+            padding: 0.5rem 1.2rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            margin-top: 1rem;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .btn-select:active { transform: scale(0.96); }
+        /* 问卷界面 */
+        .quiz-panel {
+            background: rgba(255, 253, 245, 0.98);
+            border-radius: 2rem;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            max-width: 750px;
+            margin: 0 auto;
+        }
+        .quiz-header {
+            background: #fffaf0;
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid #ffe0b5;
+        }
+        .scale-title {
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: #7a5c3a;
+            display: flex;
+            justify-content: space-between;
+        }
+        .progress-section {
+            padding: 0.8rem 1.5rem;
+            background: #fffaf0;
+        }
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #b7681a;
+            margin-bottom: 5px;
+        }
+        .progress-bar-bg {
+            background: #eadfcb;
+            border-radius: 30px;
+            height: 8px;
+        }
+        .progress-fill {
+            background: linear-gradient(90deg, #7cb87a, #f3bc5a);
+            width: 0%;
+            height: 100%;
+            border-radius: 30px;
+            transition: width 0.2s;
+        }
+        .question-area {
+            padding: 2rem 1.8rem;
+        }
+        .q-meta {
+            font-size: 0.8rem;
+            background: #f2e5d4;
+            display: inline-block;
+            padding: 0.2rem 1rem;
+            border-radius: 40px;
+            color: #a06e39;
+            margin-bottom: 1rem;
+        }
+        .question-text {
+            font-size: 1.4rem;
+            font-weight: 650;
+            line-height: 1.4;
+            margin-bottom: 2rem;
+            color: #2c3a2a;
+            border-left: 4px solid #f3bc5a;
+            padding-left: 1rem;
+        }
+        .options-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.7rem;
+            justify-content: space-between;
+            margin: 1.8rem 0 1.5rem;
+        }
+        .opt-btn {
+            flex: 1;
+            text-align: center;
+            background: #fef6ea;
+            border-radius: 2rem;
+            padding: 0.7rem 0;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            border: 1px solid #ffddae;
+            transition: all 0.1s;
+            color: #7e5c38;
+        }
+        .opt-btn.selected {
+            background: #f3bc5a;
+            border-color: #d9921e;
+            color: #2c2b1f;
+            font-weight: 700;
+        }
+        .nav-buttons {
+            display: flex;
+            gap: 1rem;
+            margin: 1rem 0 0.5rem;
+        }
+        .btn-nav {
+            background: #ebd5b5;
+            border: none;
+            padding: 0.6rem 1rem;
+            border-radius: 2.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            flex: 1;
+            color: #6f4f2c;
+        }
+        .btn-nav-primary {
+            background: #e9b15c;
+            color: white;
+        }
+        .action-row {
+            display: flex;
+            gap: 0.8rem;
+            justify-content: center;
+            margin-top: 1rem;
+        }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #e0bc8a;
+            padding: 0.4rem 1rem;
+            border-radius: 2rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            cursor: pointer;
+            color: #a16e39;
+        }
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #c2a074;
+            padding: 1rem;
+        }
+        /* 独立报告视图 */
+        .report-view {
+            background: white;
+            border-radius: 2rem;
+            max-width: 850px;
+            margin: 0 auto;
+            padding: 2rem;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.15);
+        }
+        .report-header {
+            font-size: 1.6rem;
+            font-weight: 700;
+            border-left: 6px solid #f3bc5a;
+            padding-left: 1rem;
+            margin-bottom: 1.5rem;
+            color: #3d6b3a;
+        }
+        .radar-box { max-width: 300px; margin: 1rem auto; }
+        .scores-table { overflow-x: auto; margin: 1rem 0; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid #f2e2ce; }
+        .badge-warning { background: #fbe4bc; color: #bb6b1a; border-radius: 30px; padding: 2px 8px; font-size: 0.7rem; font-weight: bold; }
+        .badge-ok { background: #dff0dc; color: #3c7840; }
+        .suggestion-box {
+            background: #fef1e2;
+            border-radius: 1.2rem;
+            padding: 1rem;
+            margin: 1rem 0;
+            line-height: 1.45;
+        }
+        .btn-download {
+            background: #e0a458;
+            border: none;
+            padding: 0.7rem 1.2rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            margin-right: 1rem;
+        }
+        .report-actions {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+        .btn-secondary {
+            background: #c49a6c;
+        }
+        @media (max-width: 700px) {
+            .question-text { font-size: 1.2rem; }
+            .opt-btn { font-size: 0.7rem; }
+            .report-view { padding: 1rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <!-- 主界面：仅卡片 -->
+    <div id="homeView">
+        <div class="cards-grid">
+            <div class="scale-card" data-scale="scl90">
+                <div class="card-icon">📋✨</div>
+                <div class="card-title">SCL-90</div>
+                <div class="card-desc">症状自评量表 · 90项</div>
+                <div class="card-badge">9个因子 · 雷达图</div>
+                <button class="btn-select">开始测评</button>
+            </div>
+            <div class="scale-card" data-scale="sds">
+                <div class="card-icon">🌙💧</div>
+                <div class="card-title">SDS 抑郁自评</div>
+                <div class="card-desc">Zung抑郁自评 · 20题</div>
+                <div class="card-badge">标准分评估</div>
+                <button class="btn-select">开始测评</button>
+            </div>
+            <div class="scale-card" data-scale="sas">
+                <div class="card-icon">🌀🍃</div>
+                <div class="card-title">SAS 焦虑自评</div>
+                <div class="card-desc">Zung焦虑自评 · 20题</div>
+                <div class="card-badge">焦虑等级</div>
+                <button class="btn-select">开始测评</button>
+            </div>
+        </div>
+        <footer>💡 根据最近一周的真实感受作答，结果仅供参考。如需专业帮助请咨询心理医生。</footer>
+    </div>
+
+    <!-- 问卷容器 -->
+    <div id="quizView" style="display: none;"></div>
+
+    <!-- 独立报告容器 -->
+    <div id="reportView" style="display: none;"></div>
+</div>
+
+<script>
+    // ----------------------------- 量表数据 -----------------------------
+    // SCL-90 题目
+    const scl90Questions = [
+        "头痛", "神经过敏，心中不踏实", "头脑中有不必要的想法或字句盘旋",
+        "头昏或昏倒", "对异性的兴趣减退", "对旁人求全责备",
+        "感到别人能控制你的思想", "责怪别人制造麻烦", "健忘",
+        "在意自己的衣饰整洁度", "容易烦恼和激动", "胸痛",
+        "害怕空旷的场所或街道", "感到自己的精力下降，活动减慢", "想结束自己的生命",
+        "听到旁人听不到的声音", "发抖", "感到大多数人都不可信任",
+        "胃口不好", "容易哭泣", "同异性相处时感到害羞不自在",
+        "感到受骗、中了圈套或有人想抓住你", "莫名其妙地突然感到害怕", "不能自控地大发脾气",
+        "怕单独出门", "经常责怪自己", "腰痛",
+        "感到难以完成任务", "感到孤独", "感到苦闷",
+        "过分担忧", "对事物不感兴趣", "感到害怕",
+        "感情容易受到伤害", "旁人能知道你的私下想法", "感到别人不理解你、不同情你",
+        "感到别人对你不友好、不喜欢你", "做事很慢", "心跳得很厉害",
+        "恶心或胃部不舒服", "感到比不上他人", "肌肉酸痛",
+        "感到有人在监视你、谈论你", "难以入睡", "做事必须反复检查",
+        "难以做出决定", "怕乘电车、公共汽车、地铁等", "呼吸有困难",
+        "一阵阵发冷或发热", "因为感到害怕而避开某些东西、场合或活动", "脑子茫然",
+        "身体发麻或刺痛", "喉咙有梗塞感", "感到前途没有希望",
+        "不能集中注意力", "感到身体软弱无力", "感到紧张或容易紧张",
+        "感到手或脚发重", "思考人生的意义", "吃得太多",
+        "当别人看着你或谈论你时就感到不自在", "有些不属于你自己的想法", "有想打人或伤害他人的冲动",
+        "醒得太早", "反复洗手、点数目或触摸某些东西", "睡得不香",
+        "有想摔坏或破坏东西的冲动", "有一些别人没有的想法或念头", "感到对别人神经过敏",
+        "在商店或电影院等人多的地方感到不自在", "感到做任何事情都很困难", "一阵阵恐惧和惊慌",
+        "感到在公共场合吃东西很不舒服", "经常与人争论", "单独一人时神经很紧张",
+        "感到别人对你的成绩没有做出恰当的评价", "即使和别人在一起也感到孤单", "感到坐立不安、心神不定",
+        "感到自己没有什么价值", "感到熟悉的东西变成陌生的了", "大叫或摔东西",
+        "害怕会在公共场合昏倒", "感到别人想占你的便宜", "为一些有关“性”的想法而苦恼",
+        "你认为应该为自己的过错而受到惩罚", "感到要赶快把事情做完", "感到自己的身体有严重问题",
+        "感到和其他人很难亲近", "感到自己有罪", "感到自己的脑子有毛病"
+    ];
+    const sclFactorMap = {
+        F1: [1,4,12,27,40,42,48,49,52,53,56,58],
+        F2: [3,9,10,28,38,45,46,51,55,65],
+        F3: [6,21,34,36,37,41,61,69,73],
+        F4: [5,14,15,20,22,26,29,30,31,32,54,71,79],
+        F5: [2,17,23,33,39,57,72,78,80,86],
+        F6: [11,24,63,67,74],
+        F7: [13,25,47,50,70,75,82],
+        F8: [8,18,43,68,76,83],
+        F9: [7,16,35,62,77,84,85,87,88,90],
+        F10: [19,44,59,60,64,66,89]
+    };
+    const sclNorm = {
+        F1:{name:"躯体化",thr:28,max:12,adv:"🌿 温和运动，按摩放松，保证睡眠。"},
+        F2:{name:"强迫症状",thr:28,max:10,adv:"🧘 接纳不完美，减少重复检查。"},
+        F3:{name:"人际敏感",thr:26,max:9,adv:"💞 每日自我肯定，小步社交练习。"},
+        F4:{name:"抑郁",thr:35,max:13,adv:"☀️ 晒太阳、倾诉、规律作息。"},
+        F5:{name:"焦虑",thr:23,max:10,adv:"🌬️ 腹式呼吸，专注当下，减少咖啡因。"},
+        F6:{name:"敌意",thr:16,max:5,adv:"🤝 书写情绪日记，非暴力沟通。"},
+        F7:{name:"恐怖",thr:15,max:7,adv:"🕊️ 渐进暴露，放松训练。"},
+        F8:{name:"偏执",thr:16,max:6,adv:"🌟 寻找善意证据，练习信任。"},
+        F9:{name:"精神病性",thr:22,max:10,adv:"🎨 现实锚点，规律生活，必要时求助。"},
+        F10:{name:"附加因子",thr:18,max:7,adv:"😴 调整睡眠饮食，正念饮食。"}
+    };
+    // SDS
+    const sdsQuestions = [
+        "我觉得闷闷不乐，情绪低沉", "我觉得一天中早晨最好", "我一阵阵哭出来或觉得想哭", "我晚上睡眠不好",
+        "我吃得跟平常一样多", "我与异性密切接触时和以往一样感到愉快", "我发觉我的体重在下降", "我有便秘的苦恼",
+        "我心跳比平时快", "我无缘无故感到疲乏", "我的头脑跟平常一样清楚", "我觉得经常做的事情并没困难",
+        "我觉得不安而平静不下来", "我对将来抱有希望", "我比平常容易激动", "我觉得做出决定是容易的",
+        "我觉得自己是个有用的人，有人需要我", "我的生活过得很有意思", "我认为如果我死了别人会过得更好", "平常感兴趣的事我仍然感兴趣"
+    ];
+    const sdsReverse = [2,5,6,11,12,14,16,17,18,20];
+    // SAS
+    const sasQuestions = [
+        "我觉得比平常容易紧张和着急", "我无缘无故地感到害怕", "我容易心里烦乱或觉得惊恐", "我觉得我可能将要发疯",
+        "我觉得一切都很好，也不会发生什么不幸", "我手脚发抖打颤", "我因为头痛、颈痛和背痛而苦恼", "我感觉容易衰弱和疲乏",
+        "我觉得心平气和，并且容易安静坐着", "我觉得心跳很快", "我因为一阵阵头晕而苦恼", "我有晕倒发作，或觉得要晕倒似的",
+        "我吸气呼气都感到很容易", "我手脚麻木和刺痛", "我因为胃痛和消化不良而苦恼", "我常常要小便",
+        "我的手常常是干燥温暖的", "我脸红发热", "我容易入睡并且一夜睡得很好", "我做噩梦"
+    ];
+    const sasReverse = [5,9,13,17,19];
+
+    // 全局状态
+    let currentScale = null;
+    let currentQuestions = [];
+    let answers = [];
+    let currentIndex = 0;
+    let totalQuestions = 0;
+    let radarChart = null;
+
+    const homeView = document.getElementById('homeView');
+    const quizView = document.getElementById('quizView');
+    const reportView = document.getElementById('reportView');
+
+    function getOptions(scale) {
+        if (scale === 'scl90') {
+            return [
+                { val: 1, label: "① 没有" },
+                { val: 2, label: "② 很轻" },
+                { val: 3, label: "③ 中等" },
+                { val: 4, label: "④ 偏重" },
+                { val: 5, label: "⑤ 严重" }
+            ];
+        } else {
+            return [
+                { val: 1, label: "① 没有或很少时间" },
+                { val: 2, label: "② 小部分时间" },
+                { val: 3, label: "③ 相当多时间" },
+                { val: 4, label: "④ 绝大部分或全部时间" }
+            ];
+        }
+    }
+
+    function renderQuestion() {
+        const qData = currentQuestions[currentIndex];
+        const opts = getOptions(currentScale);
+        const saved = answers[currentIndex];
+        const qNum = currentIndex + 1;
+        const percent = Math.round((answers.filter(a=>a!==null).length / totalQuestions) * 100);
+        const html = `
+            <div class="quiz-panel">
+                <div class="quiz-header">
+                    <div class="scale-title">
+                        <span>${currentScale === 'scl90' ? 'SCL-90 症状自评' : (currentScale === 'sds' ? 'SDS 抑郁自评量表' : 'SAS 焦虑自评量表')}</span>
+                        <span>${qNum}/${totalQuestions}</span>
+                    </div>
+                </div>
+                <div class="progress-section">
+                    <div class="progress-label"><span>答题进度</span><span id="progressPercent">${percent}%</span></div>
+                    <div class="progress-bar-bg"><div class="progress-fill" id="progressFill" style="width:${percent}%"></div></div>
+                </div>
+                <div class="question-area">
+                    <div class="q-meta">第 ${qNum} 题</div>
+                    <div class="question-text">${escapeHtml(qData)}</div>
+                    <div class="options-group" id="optionsGroup"></div>
+                    <div class="nav-buttons">
+                        <button id="prevBtn" class="btn-nav">◀ 上一题</button>
+                        <button id="nextBtn" class="btn-nav btn-nav-primary">下一题 ▶</button>
+                    </div>
+                    <div class="action-row">
+                        <button id="resetQuizBtn" class="btn-outline">🔄 重新开始</button>
+                        <button id="homeBackBtn" class="btn-outline">🏠 返回首页</button>
+                        <button id="submitReportBtn" class="btn-outline" style="background:#f3e0c2;">📋 生成报告</button>
+                    </div>
+                </div>
+                <footer>❤️ 真诚回答，看见即疗愈</footer>
+            </div>
+        `;
+        quizView.innerHTML = html;
+        const optionsDiv = document.getElementById('optionsGroup');
+        opts.forEach(opt => {
+            const btn = document.createElement('div');
+            btn.className = `opt-btn ${saved === opt.val ? 'selected' : ''}`;
+            btn.innerText = opt.label;
+            btn.addEventListener('click', () => {
+                answers[currentIndex] = opt.val;
+                document.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                updateProgressBar();
+            });
+            optionsDiv.appendChild(btn);
+        });
+        document.getElementById('prevBtn').addEventListener('click', goPrev);
+        document.getElementById('nextBtn').addEventListener('click', goNext);
+        document.getElementById('resetQuizBtn').addEventListener('click', resetQuiz);
+        document.getElementById('homeBackBtn').addEventListener('click', backToHome);
+        document.getElementById('submitReportBtn').addEventListener('click', () => {
+            if (isAllAnswered()) generateAndShowReport();
+            else alert(`请完成全部 ${totalQuestions} 道题目后再查看报告 🌸`);
+        });
+        updateProgressBar();
+    }
+
+    function updateProgressBar() {
+        let answered = answers.filter(a => a !== null).length;
+        let percent = Math.round((answered / totalQuestions) * 100);
+        const fill = document.getElementById('progressFill');
+        const span = document.getElementById('progressPercent');
+        if (fill) fill.style.width = percent + "%";
+        if (span) span.innerText = percent + "%";
+    }
+    function isAllAnswered() { return answers.every(a => a !== null); }
+    function goPrev() {
+        if (currentIndex > 0) { currentIndex--; renderQuestion(); }
+        else alert('已在第一题 🌱');
+    }
+    function goNext() {
+        if (answers[currentIndex] === null) { alert('请先选择当前题目的选项～'); return; }
+        if (currentIndex + 1 < totalQuestions) { currentIndex++; renderQuestion(); }
+        else {
+            if (isAllAnswered()) generateAndShowReport();
+            else alert(`请完成剩余题目 (${answers.filter(a=>a===null).length} 题未答)`);
+        }
+    }
+    function resetQuiz() {
+        if (confirm('重新开始将清空所有答案，确定吗？')) {
+            answers.fill(null);
+            currentIndex = 0;
+            renderQuestion();
+        }
+    }
+    function backToHome() {
+        quizView.style.display = 'none';
+        homeView.style.display = 'block';
+        reportView.style.display = 'none';
+    }
+
+    // 生成报告并切换到独立报告视图
+    function generateAndShowReport() {
+        if (!isAllAnswered()) return;
+        let reportHtml = '';
+        if (currentScale === 'scl90') {
+            reportHtml = buildSCLReport();
+        } else if (currentScale === 'sds') {
+            reportHtml = buildSDSReport();
+        } else if (currentScale === 'sas') {
+            reportHtml = buildSASReport();
+        }
+        reportView.innerHTML = reportHtml;
+        // 绑定报告中的按钮
+        const downloadBtn = document.getElementById('reportDownloadBtn');
+        if (downloadBtn) downloadBtn.addEventListener('click', () => downloadReportPDF());
+        const retestBtn = document.getElementById('reportRetestBtn');
+        if (retestBtn) retestBtn.addEventListener('click', () => { startScale(currentScale); });
+        const homeBtn = document.getElementById('reportHomeBtn');
+        if (homeBtn) homeBtn.addEventListener('click', () => {
+            reportView.style.display = 'none';
+            homeView.style.display = 'block';
+        });
+        // 如果SCL-90需要画雷达图
+        if (currentScale === 'scl90' && window.radarData) {
+            const canvas = document.getElementById('radarCanvas');
+            if (canvas && window.radarData) {
+                if (radarChart) radarChart.destroy();
+                radarChart = new Chart(canvas.getContext('2d'), {
+                    type: 'radar',
+                    data: {
+                        labels: window.radarData.labels,
+                        datasets: [{ label: '平均分', data: window.radarData.scores, backgroundColor: 'rgba(243,188,90,0.2)', borderColor: '#e09d32', borderWidth: 2 }]
+                    },
+                    options: { scales: { r: { beginAtZero: true, max: 5, ticks: { stepSize: 1 } } } }
+                });
+            }
+        }
+        homeView.style.display = 'none';
+        quizView.style.display = 'none';
+        reportView.style.display = 'block';
+    }
+
+    function buildSCLReport() {
+        let factorTotal = {};
+        for (let f of Object.keys(sclFactorMap)) factorTotal[f] = { total: 0, count: 0 };
+        for (let i=0; i<answers.length; i++) {
+            let score = answers[i];
+            let qid = i+1;
+            for (let [f, items] of Object.entries(sclFactorMap)) {
+                if (items.includes(qid)) {
+                    factorTotal[f].total += score;
+                    factorTotal[f].count++;
+                    break;
+                }
+            }
+        }
+        let factors = [], high = [];
+        for (let [key, data] of Object.entries(factorTotal)) {
+            let norm = sclNorm[key];
+            let total = data.total;
+            let max = norm.max * 5;
+            let avg = (total / norm.max).toFixed(2);
+            let exceed = (total >= norm.thr);
+            factors.push({ name: norm.name, total, max, avg, exceed, advice: norm.adv });
+            if(exceed) high.push(norm.name);
+        }
+        let tableRows = factors.map(f => `
+            <tr><td><strong>${f.name}</strong></td><td>${f.total}/${f.max}</td><td>${f.avg}</td><td>${f.exceed ? '<span class="badge-warning">✨ 关注</span>' : '<span class="badge-ok">✔ 良好</span>'}</td></tr>
+        `).join('');
+        let summary = high.length ? `🌱 您在「${high.join('、')}」维度有提升空间，请参考建议。` : '🎉 您的心理状态整体积极，继续保持自我关怀！';
+        let adviceHtml = `<div class="suggestion-box"><strong>💌 成长锦囊</strong><ul>${factors.filter(f=>f.exceed).map(f=>`<li><strong>${f.name}</strong>：${f.advice}</li>`).join('')}${high.length===0 ? '<li>✨ 一切安好，坚持正念与运动，让心灵持续丰盈。</li>' : ''}</ul></div>`;
+        // 存储雷达图数据
+        window.radarData = {
+            labels: factors.map(f=>f.name),
+            scores: factors.map(f=>parseFloat(f.avg))
+        };
+        return `
+            <div class="report-view" id="reportContent">
+                <div class="report-header">📋 SCL-90 心理自测报告</div>
+                <div class="radar-box"><canvas id="radarCanvas" width="300" height="300" style="max-width:280px; margin:0 auto;"></canvas></div>
+                <div class="scores-table"><table><thead><tr><th>因子</th><th>总分</th><th>均分</th><th>状态</th></tr></thead><tbody>${tableRows}</tbody></table></div>
+                <div><strong>📖 综合解读：</strong> ${summary}</div>
+                ${adviceHtml}
+                <div class="report-actions">
+                    <button id="reportDownloadBtn" class="btn-download">📎 下载报告 (PDF)</button>
+                    <button id="reportRetestBtn" class="btn-download btn-secondary">🔄 重新测试</button>
+                    <button id="reportHomeBtn" class="btn-download btn-secondary">🏠 返回首页</button>
+                </div>
+            </div>
+        `;
+    }
+
+    function buildSDSReport() {
+        let rawSum = 0;
+        for (let i=0; i<answers.length; i++) {
+            let score = answers[i];
+            if (sdsReverse.includes(i+1)) score = 5 - score;
+            rawSum += score;
+        }
+        let standardScore = Math.round(rawSum * 1.25);
+        let level = '', advice = '';
+        if (standardScore <= 52) { level = '无抑郁或轻微'; advice = '✨ 情绪状态良好，保持健康作息，多与人交流。'; }
+        else if (standardScore <= 62) { level = '轻度抑郁'; advice = '🌿 多参加户外活动，尝试倾诉，练习正念。若持续加重可寻求支持。'; }
+        else if (standardScore <= 72) { level = '中度抑郁'; advice = '💛 建议寻求心理咨询，规律运动，建立支持圈。'; }
+        else { level = '重度抑郁'; advice = '❤️‍🩹 请尽快联系心理专业人士，你值得被帮助。'; }
+        return `
+            <div class="report-view" id="reportContent">
+                <div class="report-header">📋 SDS 抑郁自评量表报告</div>
+                <div><strong>粗分：</strong> ${rawSum} / 80 &nbsp;&nbsp; <strong>标准分：</strong> ${standardScore} 分</div>
+                <div><strong>抑郁程度：</strong> ${level}</div>
+                <div class="suggestion-box"><strong>💌 专业建议：</strong> ${advice}</div>
+                <div class="report-actions">
+                    <button id="reportDownloadBtn" class="btn-download">📎 下载报告 (PDF)</button>
+                    <button id="reportRetestBtn" class="btn-download btn-secondary">🔄 重新测试</button>
+                    <button id="reportHomeBtn" class="btn-download btn-secondary">🏠 返回首页</button>
+                </div>
+            </div>
+        `;
+    }
+
+    function buildSASReport() {
+        let rawSum = 0;
+        for (let i=0; i<answers.length; i++) {
+            let score = answers[i];
+            if (sasReverse.includes(i+1)) score = 5 - score;
+            rawSum += score;
+        }
+        let standardScore = Math.round(rawSum * 1.25);
+        let level = '', advice = '';
+        if (standardScore <= 49) { level = '正常范围'; advice = '✨ 焦虑水平低，保持放松习惯。'; }
+        else if (standardScore <= 58) { level = '轻度焦虑'; advice = '🌬️ 腹式呼吸、减少咖啡因，练习冥想。'; }
+        else if (standardScore <= 68) { level = '中度焦虑'; advice = '💛 建议心理咨询，学习焦虑管理技巧。'; }
+        else { level = '重度焦虑'; advice = '❤️‍🩹 请及时寻求专业心理帮助。'; }
+        return `
+            <div class="report-view" id="reportContent">
+                <div class="report-header">📋 SAS 焦虑自评量表报告</div>
+                <div><strong>粗分：</strong> ${rawSum} / 80 &nbsp;&nbsp; <strong>标准分：</strong> ${standardScore} 分</div>
+                <div><strong>焦虑程度：</strong> ${level}</div>
+                <div class="suggestion-box"><strong>💌 专业建议：</strong> ${advice}</div>
+                <div class="report-actions">
+                    <button id="reportDownloadBtn" class="btn-download">📎 下载报告 (PDF)</button>
+                    <button id="reportRetestBtn" class="btn-download btn-secondary">🔄 重新测试</button>
+                    <button id="reportHomeBtn" class="btn-download btn-secondary">🏠 返回首页</button>
+                </div>
+            </div>
+        `;
+    }
+
+    async function downloadReportPDF() {
+        const element = document.getElementById('reportContent');
+        if (!element) return;
+        const btn = document.getElementById('reportDownloadBtn');
+        if (btn) { btn.innerText = '生成中...'; btn.disabled = true; }
+        try {
+            const canvas = await html2canvas(element, { scale: 3, backgroundColor: '#ffffff' });
+            const imgData = canvas.toDataURL('image/png');
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const imgWidth = 190;
+            const imgHeight = (canvas.height * imgWidth) / canvas.width;
+            pdf.addImage(imgData, 'PNG', 10, 10, imgWidth, imgHeight);
+            pdf.save(`心理报告_${currentScale}_${new Date().toISOString().slice(0,19)}.pdf`);
+        } catch(e) { alert('生成PDF失败，可截图保存'); }
+        if (btn) { btn.innerText = '📎 下载报告 (PDF)'; btn.disabled = false; }
+    }
+
+    function startScale(scale) {
+        currentScale = scale;
+        if (scale === 'scl90') {
+            currentQuestions = [...scl90Questions];
+            totalQuestions = 90;
+        } else if (scale === 'sds') {
+            currentQuestions = [...sdsQuestions];
+            totalQuestions = 20;
+        } else if (scale === 'sas') {
+            currentQuestions = [...sasQuestions];
+            totalQuestions = 20;
+        }
+        answers = new Array(totalQuestions).fill(null);
+        currentIndex = 0;
+        homeView.style.display = 'none';
+        quizView.style.display = 'block';
+        reportView.style.display = 'none';
+        renderQuestion();
+    }
+
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    // 绑定卡片点击
+    document.querySelectorAll('.scale-card').forEach(card => {
+        const btn = card.querySelector('.btn-select');
+        const scale = card.dataset.scale;
+        btn.addEventListener('click', (e) => { e.stopPropagation(); startScale(scale); });
+        card.addEventListener('click', (e) => { if (e.target !== btn) startScale(scale); });
+    });
+</script>
+</body>
+</html>
